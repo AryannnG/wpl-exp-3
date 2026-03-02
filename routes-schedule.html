@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Route Details and Schedule - Smart City Transport Portal</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="header">
+    <a href="index.html" class="logo-area">
+        <div class="logo-placeholder">LOGO</div>
+        <span class="site-title">Smart City Transport Portal</span>
+    </a>
+    <nav>
+        <a href="index.html">Home</a>
+        <a href="fare-calculator.html">Ticket Fare Calculator</a>
+        <a href="bus-availability.html">Check Bus Availability</a>
+    </nav>
+</div>
+
+<div class="content">
+    <h1>Route Details and Schedule</h1>
+
+    <div class="box">
+        <h2>Search Bus Stop</h2>
+        <p>Enter a stop name to check if it exists in the network.</p>
+        <label for="search-input">Enter Stop Name:</label>
+        <input type="text" id="search-input" placeholder="e.g. Central Station">
+        <br>
+        <button onclick="searchStop()">Search Stop</button>
+        <div id="search-result" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="box">
+        <h2>All Bus Stops</h2>
+        <p>Total stops in network: <strong id="stop-count"></strong></p>
+        <ul class="stop-list" id="stops-list"></ul>
+    </div>
+
+    <div class="box">
+        <h2>Route Details</h2>
+        <label for="route-detail-select">Select Route:</label>
+        <select id="route-detail-select" onchange="showRouteDetail()"></select>
+        <br><br>
+        <div id="route-detail-output"></div>
+    </div>
+
+</div>
+
+<footer>
+    Web Programming Laboratory | Experiment 3 | Smart City Transport Portal
+</footer>
+
+<script src="data.js"></script>
+<script>
+
+document.getElementById("stop-count").innerHTML = stops.length;
+
+var listElement = document.getElementById("stops-list");
+for (var i = 0; i < stops.length; i++) {
+    var li = document.createElement("li");
+    li.innerHTML = stops[i];
+    listElement.appendChild(li);
+}
+
+function searchStop() {
+    var searchText = document.getElementById("search-input").value;
+    var resultDiv = document.getElementById("search-result");
+
+    if (searchText == "") {
+        resultDiv.innerHTML = "<div class='result-box result-yellow'>Please enter a stop name to search.</div>";
+        return;
+    }
+
+    var found = false;
+    var foundStop = "";
+    var foundInRoutes = [];
+
+    for (var i = 0; i < stops.length; i++) {
+        if (stops[i].toLowerCase() == searchText.toLowerCase()) {
+            found = true;
+            foundStop = stops[i];
+            break;
+        }
+    }
+
+    if (!found) {
+        for (var i = 0; i < stops.length; i++) {
+            if (stops[i].toLowerCase().indexOf(searchText.toLowerCase()) != -1) {
+                found = true;
+                foundStop = stops[i];
+                break;
+            }
+        }
+    }
+
+    if (found) {
+        for (var routeName in routes) {
+            var routeStops = routes[routeName];
+            for (var j = 0; j < routeStops.length; j++) {
+                if (routeStops[j] == foundStop) {
+                    foundInRoutes.push(routeName);
+                    break;
+                }
+            }
+        }
+        resultDiv.innerHTML = "<div class='result-box result-green'><strong>Found!</strong> Stop \"" + foundStop + "\" exists in the network.<br>Available on: " + foundInRoutes.join(", ") + "</div>";
+    } else {
+        resultDiv.innerHTML = "<div class='result-box result-red'><strong>Not Found!</strong> No stop matching \"" + searchText + "\" was found in the network.</div>";
+    }
+}
+
+document.getElementById("search-input").onkeypress = function(e) {
+    if (e.key == "Enter") searchStop();
+}
+
+for (var routeName in routes) {
+    var opt = document.createElement("option");
+    opt.value = routeName;
+    opt.text = routeName;
+    document.getElementById("route-detail-select").appendChild(opt);
+}
+
+showRouteDetail();
+
+function showRouteDetail() {
+    var selectedRoute = document.getElementById("route-detail-select").value;
+    var stopList = routes[selectedRoute];
+    var tripList = schedule[selectedRoute];
+
+    var html = "<h3>Stop Sequence for " + selectedRoute + "</h3>";
+    html += "<table>";
+    html += "<tr><th>#</th><th>Stop Name</th><th>Trip 1</th><th>Trip 2</th><th>Trip 3</th><th>Trip 4</th></tr>";
+
+    for (var i = 0; i < stopList.length; i++) {
+        html += "<tr>";
+        html += "<td>" + (i + 1) + "</td>";
+        html += "<td>" + stopList[i] + "</td>";
+        html += "<td>" + tripList[0].times[i] + "</td>";
+        html += "<td>" + tripList[1].times[i] + "</td>";
+        html += "<td>" + tripList[2].times[i] + "</td>";
+        html += "<td>" + tripList[3].times[i] + "</td>";
+        html += "</tr>";
+    }
+
+    html += "</table>";
+    document.getElementById("route-detail-output").innerHTML = html;
+}
+
+</script>
+</body>
+</html>

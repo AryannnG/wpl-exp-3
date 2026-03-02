@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Ticket Fare Calculator - Smart City Transport Portal</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="header">
+    <a href="index.html" class="logo-area">
+        <div class="logo-placeholder">LOGO</div>
+        <span class="site-title">Smart City Transport Portal</span>
+    </a>
+    <nav>
+        <a href="index.html">Home</a>
+        <a href="bus-availability.html">Check Bus Availability</a>
+        <a href="routes-schedule.html">Route Details and Schedule</a>
+    </nav>
+</div>
+
+<div class="content">
+    <h1>Ticket Fare Calculator</h1>
+    <p>Select your route, boarding stop and destination. Fare is Rs. 5 per stop.</p>
+
+    <div class="box">
+        <label for="fc-route">Select Route:</label>
+        <select id="fc-route" onchange="loadStops()"></select>
+        <br>
+
+        <label for="fc-from">Boarding Stop:</label>
+        <select id="fc-from" onchange="updateDestination()"></select>
+        <br>
+
+        <label for="fc-to">Destination Stop:</label>
+        <select id="fc-to"></select>
+        <br>
+
+        <button onclick="calculateFare()">Calculate Fare</button>
+        <button onclick="calculateFareWithPrompt()">Calculate Using Prompt</button>
+
+        <div id="fare-output" style="display:none; margin-top:15px; padding:15px; background-color:#003366; color:white; text-align:center;">
+            <div id="fare-amount" style="font-size:40px; font-weight:bold;"></div>
+            <p id="fare-detail" style="margin:5px 0; font-size:13px; color:#ccc;"></p>
+        </div>
+
+        <div id="fare-error" class="result-box result-red" style="display:none;"></div>
+    </div>
+
+</div>
+
+<footer>
+    Web Programming Laboratory | Experiment 3 | Smart City Transport Portal
+</footer>
+
+<script src="data.js"></script>
+<script>
+
+for (var routeName in routes) {
+    var option = document.createElement("option");
+    option.value = routeName;
+    option.text = routeName;
+    document.getElementById("fc-route").appendChild(option);
+}
+
+loadStops();
+
+function loadStops() {
+    var selectedRoute = document.getElementById("fc-route").value;
+    var stopList = routes[selectedRoute];
+
+    document.getElementById("fc-from").innerHTML = "";
+    for (var i = 0; i < stopList.length; i++) {
+        var opt = document.createElement("option");
+        opt.value = stopList[i];
+        opt.text = stopList[i];
+        document.getElementById("fc-from").appendChild(opt);
+    }
+
+    updateDestination();
+    document.getElementById("fare-output").style.display = "none";
+    document.getElementById("fare-error").style.display = "none";
+}
+
+function updateDestination() {
+    var selectedRoute = document.getElementById("fc-route").value;
+    var stopList = routes[selectedRoute];
+    var fromStop = document.getElementById("fc-from").value;
+
+    document.getElementById("fc-to").innerHTML = "";
+    for (var i = 0; i < stopList.length; i++) {
+        if (stopList[i] != fromStop) {
+            var opt = document.createElement("option");
+            opt.value = stopList[i];
+            opt.text = stopList[i];
+            document.getElementById("fc-to").appendChild(opt);
+        }
+    }
+
+    document.getElementById("fare-output").style.display = "none";
+    document.getElementById("fare-error").style.display = "none";
+}
+
+function calculateFare() {
+    var selectedRoute = document.getElementById("fc-route").value;
+    var fromStop = document.getElementById("fc-from").value;
+    var toStop = document.getElementById("fc-to").value;
+    var stopList = routes[selectedRoute];
+
+    var fromIndex = -1;
+    var toIndex = -1;
+
+    for (var i = 0; i < stopList.length; i++) {
+        if (stopList[i] == fromStop) fromIndex = i;
+        if (stopList[i] == toStop) toIndex = i;
+    }
+
+    if (fromIndex == toIndex) {
+        document.getElementById("fare-error").style.display = "block";
+        document.getElementById("fare-error").innerHTML = "Boarding and destination cannot be the same stop.";
+        document.getElementById("fare-output").style.display = "none";
+        return;
+    }
+
+    document.getElementById("fare-error").style.display = "none";
+
+    var numberOfStops = Math.abs(toIndex - fromIndex);
+    var farePerStop = 5;
+    var totalFare = numberOfStops * farePerStop;
+
+    document.getElementById("fare-amount").innerHTML = "Rs. " + totalFare;
+    document.getElementById("fare-detail").innerHTML = fromStop + " to " + toStop + " | " + numberOfStops + " stops x Rs.5 = Rs." + totalFare;
+    document.getElementById("fare-output").style.display = "block";
+}
+
+function calculateFareWithPrompt() {
+    var numStops = prompt("Enter number of stops:");
+    if (numStops == null || numStops == "") {
+        return;
+    }
+    numStops = parseInt(numStops);
+    if (isNaN(numStops) || numStops <= 0) {
+        alert("Please enter a valid number of stops.");
+        return;
+    }
+    var farePerStop = 5;
+    var totalFare = numStops * farePerStop;
+    document.getElementById("fare-amount").innerHTML = "Rs. " + totalFare;
+    document.getElementById("fare-detail").innerHTML = numStops + " stops x Rs.5 = Rs." + totalFare;
+    document.getElementById("fare-output").style.display = "block";
+    document.getElementById("fare-error").style.display = "none";
+}
+
+</script>
+</body>
+</html>

@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Smart City Transport Portal</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="header">
+    <a href="index.html" class="logo-area">
+        <div class="logo-placeholder">LOGO</div>
+        <span class="site-title">Smart City Transport Portal</span>
+    </a>
+    <nav>
+        <a href="fare-calculator.html">Ticket Fare Calculator</a>
+        <a href="bus-availability.html">Check Bus Availability</a>
+        <a href="routes-schedule.html">Route Details and Schedule</a>
+    </nav>
+</div>
+
+<div class="content">
+
+    <h1 id="main-heading"></h1>
+    <p id="sub-heading"></p>
+
+    <div class="box">
+        <h2>Current Date and Time</h2>
+        <div id="datetime-display" style="font-size: 36px; font-weight: bold; color: #003366;"></div>
+        <div id="date-display" style="font-size: 16px; color: #555; margin-top: 5px;"></div>
+    </div>
+
+    <div class="box">
+        <h2>Bus Routes</h2>
+        <p>Select a route and click the button to see stop details.</p>
+        <label for="route-select">Select Route:</label>
+        <select id="route-select"></select>
+        <br>
+        <button onclick="showBusRoute()">Show Bus Route</button>
+    </div>
+
+    <div class="box">
+        <h2>Bus Schedule Table</h2>
+        <label for="sched-filter">Filter by Route:</label>
+        <select id="sched-filter" onchange="buildTable()">
+            <option value="all">All Routes</option>
+        </select>
+        <br><br>
+        <div id="schedule-table-area"></div>
+    </div>
+
+    <div class="box">
+        <h2>System Outputs</h2>
+        <p>Task 1 - Three ways to display output in JavaScript:</p>
+        <button onclick="showAlertMessage()">alert()</button>
+        <button onclick="showWithDocumentWrite()">document.write()</button>
+        <button onclick="showInConsole()">console.log()</button>
+        <button onclick="showDelayNotification()">Show Delay Notification</button>
+        <div id="doc-write-output" style="display:none; margin-top:10px; padding:10px; background-color:#eef4ff; border-left:4px solid #003366; font-size:15px;"></div>
+        <div id="console-output" style="display:none; margin-top:10px; padding:10px; background-color:#eef4ff; border-left:4px solid #003366; font-size:15px;"></div>
+        <div id="delay-output" style="display:none; margin-top:10px; padding:12px 15px; background-color:#f2dede; border-left:4px solid #cc0000; color:#a94442; font-size:14px;"></div>
+    </div>
+
+</div>
+
+<div class="modal-bg" id="route-modal">
+    <div class="modal-box">
+        <button class="close-btn" onclick="closeModal()">x</button>
+        <h2 id="modal-title">Route Details</h2>
+        <div id="modal-body"></div>
+    </div>
+</div>
+
+<footer>
+    Web Programming Laboratory | Experiment 3 | Smart City Transport Portal
+</footer>
+
+<script src="data.js"></script>
+<script>
+
+document.getElementById("main-heading").innerHTML = "Smart City Transport Portal";
+document.getElementById("sub-heading").innerHTML = "Your route details, one click away";
+
+function updateTime() {
+    var now = new Date();
+    var hours = now.getHours();
+    var minutes = now.getMinutes();
+    var seconds = now.getSeconds();
+
+    if (hours < 10) hours = "0" + hours;
+    if (minutes < 10) minutes = "0" + minutes;
+    if (seconds < 10) seconds = "0" + seconds;
+
+    var timeString = hours + ":" + minutes + ":" + seconds;
+
+    var dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    var monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+    var day = dayNames[now.getDay()];
+    var date = now.getDate();
+    var month = monthNames[now.getMonth()];
+    var year = now.getFullYear();
+
+    document.getElementById("datetime-display").innerHTML = timeString;
+    document.getElementById("date-display").innerHTML = day + ", " + date + " " + month + " " + year;
+}
+
+updateTime();
+setInterval(updateTime, 1000);
+
+for (var routeName in routes) {
+    var option = document.createElement("option");
+    option.value = routeName;
+    option.text = routeName + " (" + routes[routeName][0] + " to " + routes[routeName][routes[routeName].length - 1] + ")";
+    document.getElementById("route-select").appendChild(option);
+}
+
+function showRoute(routeNumber) {
+    var routeName = "Route " + routeNumber;
+    openRouteModal(routeName);
+}
+
+function showBusRoute() {
+    var selectedRoute = document.getElementById("route-select").value;
+    openRouteModal(selectedRoute);
+}
+
+function openRouteModal(routeName) {
+    var stopList = routes[routeName];
+    if (!stopList) {
+        alert("Route not found!");
+        return;
+    }
+
+    document.getElementById("modal-title").innerHTML = routeName + " - Stop Sequence";
+
+    var now = new Date();
+    var currentMins = now.getHours() * 60 + now.getMinutes();
+
+    var tripData = schedule[routeName];
+    var activeTrip = null;
+    var currentStopIndex = -1;
+
+    for (var i = 0; i < tripData.length; i++) {
+        var firstMins = timeToMins(tripData[i].times[0]);
+        var lastMins = timeToMins(tripData[i].times[tripData[i].times.length - 1]);
+
+        if (currentMins >= firstMins && currentMins <= lastMins) {
+            activeTrip = tripData[i];
+            for (var j = 0; j < tripData[i].times.length - 1; j++) {
+                var t1 = timeToMins(tripData[i].times[j]);
+                var t2 = timeToMins(tripData[i].times[j + 1]);
+                if (currentMins >= t1 && currentMins < t2) {
+                    currentStopIndex = j;
+                    break;
+                }
+            }
+            break;
+        }
+    }
+
+    var html = "";
+
+    if (activeTrip != null) {
+        html += "<p style='color:#555; font-size:13px;'>Active: " + activeTrip.trip + "</p>";
+    } else {
+        html += "<p style='color:#888; font-size:13px;'>No active trip right now. Showing Trip 1 times.</p>";
+        activeTrip = tripData[0];
+    }
+
+    for (var k = 0; k < stopList.length; k++) {
+        var cssClass = "stop-item";
+        var label = "";
+        if (currentStopIndex != -1 && k == currentStopIndex) {
+            cssClass = "stop-item current-stop";
+            label = " (Current Location)";
+        }
+        html += "<div class='" + cssClass + "'>" + stopList[k] + label + "<span style='float:right; color:#888; font-size:12px;'>" + activeTrip.times[k] + "</span></div>";
+    }
+
+    document.getElementById("modal-body").innerHTML = html;
+    document.getElementById("route-modal").style.display = "block";
+}
+
+function closeModal() {
+    document.getElementById("route-modal").style.display = "none";
+}
+
+window.onclick = function(event) {
+    if (event.target == document.getElementById("route-modal")) {
+        closeModal();
+    }
+}
+
+function timeToMins(timeStr) {
+    var parts = timeStr.split(":");
+    return parseInt(parts[0]) * 60 + parseInt(parts[1]);
+}
+
+function showAlertMessage() {
+    alert("Welcome to Smart City Transport Portal");
+}
+
+function showWithDocumentWrite() {
+    document.getElementById("doc-write-output").style.display = "block";
+    document.getElementById("doc-write-output").innerHTML = "Welcome to Smart City Transport Portal";
+}
+
+function showInConsole() {
+    console.log("Welcome to Smart City Transport Portal");
+    document.getElementById("console-output").style.display = "block";
+    document.getElementById("console-output").innerHTML = "Message logged to console. Press F12 and open the Console tab to see it.";
+}
+
+function showDelayNotification() {
+    var messages = [
+        "Route 3 is delayed by 10 minutes near Market Square.",
+        "Route 7 is running late by 8 minutes due to traffic at River Bridge.",
+        "Route 1 has a 5 minute delay. Services will resume shortly."
+    ];
+    var msg = messages[Math.floor(Math.random() * messages.length)];
+    document.getElementById("delay-output").innerHTML = "<strong>Delay Notification:</strong> " + msg;
+    document.getElementById("delay-output").style.display = "block";
+}
+
+var scheduleObjects = [];
+for (var r in schedule) {
+    var tripList = schedule[r];
+    var stopList = routes[r];
+    for (var t = 0; t < tripList.length; t++) {
+        scheduleObjects.push({
+            route: r,
+            trip: tripList[t].trip,
+            from: stopList[0],
+            departure: tripList[t].times[0],
+            to: stopList[stopList.length - 1],
+            arrival: tripList[t].times[tripList[t].times.length - 1],
+            totalStops: stopList.length
+        });
+    }
+}
+
+function buildTable() {
+    var filter = document.getElementById("sched-filter").value;
+    var html = "<table><tr><th>Route</th><th>Trip</th><th>From</th><th>Departure</th><th>To</th><th>Arrival</th><th>Stops</th></tr>";
+
+    for (var i = 0; i < scheduleObjects.length; i++) {
+        var obj = scheduleObjects[i];
+        if (filter != "all" && filter != obj.route) continue;
+        html += "<tr><td>" + obj.route + "</td><td>" + obj.trip + "</td><td>" + obj.from + "</td><td>" + obj.departure + "</td><td>" + obj.to + "</td><td>" + obj.arrival + "</td><td>" + obj.totalStops + "</td></tr>";
+    }
+
+    html += "</table>";
+    document.getElementById("schedule-table-area").innerHTML = html;
+}
+
+for (var rName in routes) {
+    var opt = document.createElement("option");
+    opt.value = rName;
+    opt.text = rName;
+    document.getElementById("sched-filter").appendChild(opt);
+}
+
+buildTable();
+
+</script>
+</body>
+</html>

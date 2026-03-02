@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Check Bus Availability - Smart City Transport Portal</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="header">
+    <a href="index.html" class="logo-area">
+        <div class="logo-placeholder">LOGO</div>
+        <span class="site-title">Smart City Transport Portal</span>
+    </a>
+    <nav>
+        <a href="index.html">Home</a>
+        <a href="fare-calculator.html">Ticket Fare Calculator</a>
+        <a href="routes-schedule.html">Route Details and Schedule</a>
+    </nav>
+</div>
+
+<div class="content">
+    <h1>Check Bus Availability</h1>
+    <p>Select your current stop to see which buses are arriving in the next 2 hours.</p>
+
+    <div class="box">
+        <h2>Current Service Status</h2>
+        <div id="service-status"></div>
+    </div>
+
+    <div class="box">
+        <h2>Buses at Your Stop</h2>
+        <label for="stop-select">Select Your Current Stop:</label>
+        <select id="stop-select"></select>
+        <br>
+        <button onclick="checkBuses()">Check Availability</button>
+        <div id="bus-results" style="margin-top:15px;"></div>
+    </div>
+
+</div>
+
+<footer>
+    Web Programming Laboratory | Experiment 3 | Smart City Transport Portal
+</footer>
+
+<script src="data.js"></script>
+<script>
+
+for (var i = 0; i < stops.length; i++) {
+    var opt = document.createElement("option");
+    opt.value = stops[i];
+    opt.text = stops[i];
+    document.getElementById("stop-select").appendChild(opt);
+}
+
+function getCurrentTime() {
+    var now = new Date();
+    var h = now.getHours();
+    var m = now.getMinutes();
+    if (h < 10) h = "0" + h;
+    if (m < 10) m = "0" + m;
+    return h + ":" + m;
+}
+
+function checkServiceStatus() {
+    var now = new Date();
+    var currentHour = now.getHours();
+    var statusDiv = document.getElementById("service-status");
+
+    if (currentHour >= 6 && currentHour < 22) {
+        if (currentHour >= 7 && currentHour <= 9) {
+            statusDiv.innerHTML = "<div class='result-box result-yellow'>Service Status: <strong>Peak Hours (Morning)</strong> - Buses are running but may be crowded. Current time: " + getCurrentTime() + "</div>";
+        } else if (currentHour >= 17 && currentHour <= 19) {
+            statusDiv.innerHTML = "<div class='result-box result-yellow'>Service Status: <strong>Peak Hours (Evening)</strong> - Buses are running but may be crowded. Current time: " + getCurrentTime() + "</div>";
+        } else {
+            statusDiv.innerHTML = "<div class='result-box result-green'>Service Status: <strong>Running Normally</strong> - All buses are on schedule. Current time: " + getCurrentTime() + "</div>";
+        }
+    } else {
+        statusDiv.innerHTML = "<div class='result-box result-red'>Service Status: <strong>Not Available</strong> - Bus services run from 6:00 AM to 10:00 PM only. Current time: " + getCurrentTime() + "</div>";
+    }
+}
+
+function timeToMins(t) {
+    var p = t.split(":");
+    return parseInt(p[0]) * 60 + parseInt(p[1]);
+}
+
+function checkBuses() {
+    var selectedStop = document.getElementById("stop-select").value;
+    var now = new Date();
+    var currentMins = now.getHours() * 60 + now.getMinutes();
+    var resultsDiv = document.getElementById("bus-results");
+    var foundBuses = [];
+
+    for (var routeName in routes) {
+        var stopList = routes[routeName];
+        var stopIndex = -1;
+
+        for (var i = 0; i < stopList.length; i++) {
+            if (stopList[i] == selectedStop) {
+                stopIndex = i;
+                break;
+            }
+        }
+
+        if (stopIndex == -1) continue;
+
+        var tripList = schedule[routeName];
+        for (var j = 0; j < tripList.length; j++) {
+            var arrivalTime = tripList[j].times[stopIndex];
+            var arrivalMins = timeToMins(arrivalTime);
+            var difference = arrivalMins - currentMins;
+
+            if (difference >= 0 && difference <= 120) {
+                foundBuses.push({
+                    route: routeName,
+                    trip: tripList[j].trip,
+                    time: arrivalTime,
+                    minsAway: difference
+                });
+            }
+        }
+    }
+
+    if (foundBuses.length == 0) {
+        resultsDiv.innerHTML = "<div class='result-box result-red'>No buses arriving at <strong>" + selectedStop + "</strong> in the next 2 hours.</div>";
+        return;
+    }
+
+    foundBuses.sort(function(a, b) { return a.minsAway - b.minsAway; });
+
+    var html = "<p><strong>" + foundBuses.length + " bus(es) arriving at " + selectedStop + ":</strong></p>";
+
+    for (var k = 0; k < foundBuses.length; k++) {
+        html += "<div class='bus-card'>";
+        html += "<div class='route-name'>" + foundBuses[k].route + " - " + foundBuses[k].trip + "</div>";
+        html += "<div class='time-info'>Arrives at: <strong>" + foundBuses[k].time + "</strong> (" + foundBuses[k].minsAway + " minutes away)</div>";
+        html += "</div>";
+    }
+
+    resultsDiv.innerHTML = html;
+}
+
+checkServiceStatus();
+
+</script>
+</body>
+</html>
